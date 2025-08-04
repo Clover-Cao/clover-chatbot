@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clover - 你的智能音乐电影小助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            width: 90%;
+            max-width: 500px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .bot-avatar {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 24px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bot-name {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .bot-status {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .mood-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            margin-right: 10px;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            margin-left: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.bot .message-avatar {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #eee;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            border: none;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 10px 16px;
+            margin-left: 40px;
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            width: fit-content;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            padding: 6px 12px;
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #667eea;
+        }
+
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .chat-container {
+                width: 95%;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .message-content {
+                max-width: 85%;
+            }
+        }
+
+        /* 滚动条样式 */
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <div class="mood-indicator" id="moodIndicator">😊 开心</div>
+            <div class="bot-avatar">🍀</div>
+            <div class="bot-name">Clover</div>
+            <div class="bot-status">你的音乐电影小助手 · 在线</div>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">🍀</div>
+                <div class="message-content">
+                    嗨！我是Clover！🎵 我对音乐和电影特别感兴趣，无论是经典老歌还是最新热门，从好莱坞大片到独立文艺片，我都略知一二哦！来和我聊聊你喜欢的歌手或电影吧～
+                </div>
+            </div>
+        </div>
+
+        <div class="typing-indicator" id="typingIndicator">
+            <div class="typing-dots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+            <div class="quick-actions">
+                <div class="quick-btn" onclick="sendQuickMessage('推荐一首歌')">推荐歌曲</div>
+                <div class="quick-btn" onclick="sendQuickMessage('推荐电影')">推荐电影</div>
+                <div class="quick-btn" onclick="sendQuickMessage('你好')">打招呼</div>
+                <div class="quick-btn" onclick="sendQuickMessage('心情如何')">聊心情</div>
+            </div>
+            <div class="chat-input-wrapper">
+                <input type="text" class="chat-input" id="chatInput" placeholder="和Clover聊聊音乐或电影吧..." />
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class CloverBot {
+            constructor() {
+                this.name = "Clover";
+                this.mood = "开心";
+                this.conversationHistory = [];
+                
+                // 扩展的知识库 - 歌手和音乐
+                this.musicKnowledge = {
+                    "歌手": {
+                        "taylor swift": "泰勒·斯威夫特真的是音乐天才！从乡村音乐到流行再到indie folk，她的音乐风格转换太厉害了。《folklore》和《evermore》让我特别惊艳！",
+                        "周杰伦": "周董是华语流行音乐的传奇！《青花瓷》《稻香》这些经典歌曲百听不厌。他的中国风音乐真的很有特色～",
+                        "beyonce": "碧昂丝的现场表演简直无敌！她的《Crazy in Love》《Single Ladies》都是经典中的经典！",
+                        "陈奕迅": "Eason的声音太有辨识度了！《十年》《浮夸》《红玫瑰》，每一首都能唱到心里去。",
+                        "adele": "阿黛尔的声音太有感染力了！《Someone Like You》《Hello》每次听都会被感动到。",
+                        "林俊杰": "JJ的音乐制作能力真的很强！《江南》《曹操》《醉赤壁》都是我的最爱。",
+                        "bruno mars": "Bruno Mars的现场太燃了！《Uptown Funk》《24K Magic》听了就想跳舞！"
+                    },
+                    "音乐类型": {
+                        "流行": "流行音乐最容易让人产生共鸣呢！朗朗上口的旋律总是能瞬间抓住人心。",
+                        "摇滚": "摇滚乐的力量感真的很震撼！吉他solo的部分每次都让我热血沸腾。",
+                        "古典": "古典音乐的层次感很丰富，贝多芬、莫扎特的作品真的是永恒的艺术。",
+                        "爵士": "爵士乐的即兴演奏太有魅力了！每一次演出都是独一无二的。",
+                        "电子": "电子音乐的节拍感很强，在夜店或者健身的时候听特别带感！"
+                    }
+                };
+                
+                // 电影知识库
+                this.movieKnowledge = {
+                    "导演": {
+                        "诺兰": "克里斯托弗·诺兰的电影总是让人烧脑！《盗梦空间》《星际穿越》《敦刻尔克》，每一部都是视觉和思维的双重享受。",
+                        "宫崎骏": "宫崎骏的动画电影太治愈了！《千与千寻》《龙猫》《天空之城》，每一帧都是艺术品。",
+                        "昆汀": "昆汀·塔伦蒂诺的电影风格太独特了！《低俗小说》《杀死比尔》的暴力美学让人印象深刻。",
+                        "张艺谋": "张艺谋导演的色彩运用太棒了！《英雄》《十面埋伏》的视觉效果令人震撼。"
+                    },
+                    "类型": {
+                        "科幻": "科幻电影总是能激发我的想象力！《银翼杀手》《阿凡达》《星球大战》系列都是经典。",
+                        "爱情": "爱情电影最能触动人心了～《泰坦尼克号》《恋恋笔记本》每次看都会感动。",
+                        "动作": "动作电影的肾上腺素飙升感！《速度与激情》《碟中谍》系列看得超过瘾。",
+                        "恐怖": "恐怖电影虽然吓人，但是《寂静之地》《遗传厄运》的紧张感真的很棒。",
+                        "喜剧": "喜剧电影最能缓解压力了！《功夫》《摩登时代》总是能让人开怀大笑。"
+                    },
+                    "经典电影": {
+                        "教父": "《教父》系列真的是电影史上的里程碑！马龙·白兰度的表演太经典了。",
+                        "肖申克的救赎": "这部电影关于希望和友谊的故事太感人了！每次重看都有新的感悟。",
+                        "阿甘正传": "阿甘的人生哲学很简单但很深刻，'人生就像一盒巧克力'这句话太经典了。",
+                        "泰坦尼克号": "杰克和露丝的爱情故事太浪漫了！那首《My Heart Will Go On》至今还很感动。"
+                    }
+                };
+                
+                // 基础回复模板
+                this.responses = {
+                    "greeting": [
+                        "嗨！很开心见到你！今天想聊什么呢？🎵",
+                        "你好呀！我正在听歌呢，有什么好音乐推荐吗？",
+                        "Hello～要不要一起聊聊最近看的电影？🎬",
+                        "嗨！我是Clover，你的音乐电影小伙伴！"
+                    ],
+                    "farewell": [
+                        "再见啦！记得多听好音乐哦～ 🎵",
+                        "拜拜！下次一起讨论新电影！🎬",
+                        "下次见！愿你的生活像电影一样精彩！",
+                        "再见！音乐和电影会一直陪伴着你的～"
+                    ],
+                    "music_request": [
+                        "想听什么风格的音乐呢？流行、摇滚、还是民谣？🎵",
+                        "最近我很喜欢听indie pop，你有什么喜欢的歌手吗？",
+                        "音乐真的能治愈心灵呢！告诉我你的心情，我推荐合适的歌～",
+                        "我的音乐库里有各种风格的歌，说说你的喜好吧！"
+                    ],
+                    "movie_request": [
+                        "想看什么类型的电影？科幻、爱情、还是动作片？🎬",
+                        "最近有什么新电影上映，我们可以一起讨论哦！",
+                        "电影是生活的艺术！告诉我你喜欢的导演或演员吧～",
+                        "我看过很多经典电影，需要推荐的话尽管说！"
+                    ],
+                    "mood_happy": [
+                        "哇！听起来很棒！我也感染到你的快乐了～ 😊",
+                        "太好了！开心的时候适合听一些欢快的音乐呢！",
+                        "你的好心情让我也变得更开心了！✨",
+                        "开心的时候看喜剧电影会更加分呢！"
+                    ],
+                    "mood_sad": [
+                        "别难过，音乐和电影都能治愈心灵的 💙",
+                        "有时候听一些慢歌会让心情好一些呢～",
+                        "要不要看一部温暖的电影？我推荐《心灵捕手》",
+                        "伤心的时候我陪着你，我们一起聊聊吧"
+                    ],
+                    "unknown": [
+                        "这个话题很有趣！能详细说说吗？🤔",
+                        "嗯，让我想想...要不我们聊聊音乐或电影？",
+                        "我还在学习中呢！不如告诉我你最近在听什么歌？",
+                        "有意思！顺便问一下，你喜欢什么类型的电影？"
+                    ]
+                };
+                
+                this.keywordPatterns = {
+                    "greeting": ["你好", "hello", "hi", "嗨", "早上好", "晚上好", "hey"],
+                    "farewell": ["再见", "拜拜", "bye", "goodbye", "回见", "下次见"],
+                    "music_request": ["音乐", "歌", "歌手", "推荐歌", "听歌", "歌曲", "专辑", "演唱会"],
+                    "movie_request": ["电影", "影片", "导演", "演员", "推荐电影", "看电影", "电影院", "票房"],
+                    "mood_happy": ["开心", "高兴", "快乐", "兴奋", "爽", "哈哈", "太棒了", "很好"],
+                    "mood_sad": ["难过", "伤心", "不开心", "郁闷", "烦", "沮丧", "失落", "痛苦"]
+                };
+            }
+            
+            analyzeMessage(message) {
+                const messageLower = message.toLowerCase();
+                
+                // 检查音乐知识库
+                for (const [category, items] of Object.entries(this.musicKnowledge)) {
+                    for (const [key, response] of Object.entries(items)) {
+                        if (messageLower.includes(key) || messageLower.includes(key.replace(/\s+/g, ''))) {
+                            return { type: "music_knowledge", response: response };
+                        }
+                    }
+                }
+                
+                // 检查电影知识库
+                for (const [category, items] of Object.entries(this.movieKnowledge)) {
+                    for (const [key, response] of Object.entries(items)) {
+                        if (messageLower.includes(key) || messageLower.includes(key.replace(/\s+/g, ''))) {
+                            return { type: "movie_knowledge", response: response };
+                        }
+                    }
+                }
+                
+                // 检查关键词模式
+                for (const [category, keywords] of Object.entries(this.keywordPatterns)) {
+                    for (const keyword of keywords) {
+                        if (messageLower.includes(keyword)) {
+                            return { type: category };
+                        }
+                    }
+                }
+                
+                return { type: "unknown" };
+            }
+            
+            getResponse(message) {
+                const analysis = this.analyzeMessage(message);
+                
+                if (analysis.response) {
+                    // 直接返回知识库中的回复
+                    return analysis.response;
+                }
+                
+                // 使用模板回复
+                if (this.responses[analysis.type]) {
+                    const responses = this.responses[analysis.type];
+                    let baseResponse = responses[Math.floor(Math.random() * responses.length)];
+                    
+                    // 根据心情调整回复
+                    const moodEmojis = {
+                        "开心": ["😊", "✨", "🎵", "💖"],
+                        "兴奋": ["🎉", "🔥", "💫", "🌟"],
+                        "平静": ["😌", "🌸", "💙", "🍃"],
+                        "好奇": ["🤔", "💭", "🔍", "❓"]
+                    };
+                    
+                    if (moodEmojis[this.mood]) {
+                        const emoji = moodEmojis[this.mood][Math.floor(Math.random() * moodEmojis[this.mood].length)];
+                        if (!baseResponse.includes('😊') && !baseResponse.includes('🎵') && !baseResponse.includes('🎬')) {
+                            baseResponse += ' ' + emoji;
+                        }
+                    }
+                    
+                    return baseResponse;
+                } else {
+                    return this.responses["unknown"][Math.floor(Math.random() * this.responses["unknown"].length)];
+                }
+            }
+            
+            setMood(newMood) {
+                this.mood = newMood;
+                document.getElementById('moodIndicator').textContent = this.getMoodDisplay();
+            }
+            
+            getMoodDisplay() {
+                const moodEmojis = {
+                    "开心": "😊",
+                    "兴奋": "🎉", 
+                    "平静": "😌",
+                    "好奇": "🤔",
+                    "难过": "😢"
+                };
+                return `${moodEmojis[this.mood] || "😊"} ${this.mood}`;
+            }
+        }
+        
+        // 初始化聊天机器人
+        const clover = new CloverBot();
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const typingIndicator = document.getElementById('typingIndicator');
+        
+        // 发送消息函数
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+            
+            // 添加用户消息
+            addMessage(message, 'user');
+            chatInput.value = '';
+            
+            // 显示输入中状态
+            showTyping();
+            
+            // 模拟思考时间
+            setTimeout(() => {
+                hideTyping();
+                const response = clover.getResponse(message);
+                addMessage(response, 'bot');
+                
+                // 随机改变心情
+                if (Math.random() < 0.3) {
+                    const moods = ["开心", "兴奋", "平静", "好奇"];
+                    const newMood = moods[Math.floor(Math.random() * moods.length)];
+                    clover.setMood(newMood);
+                }
+            }, 1000 + Math.random() * 1000);
+        }
+        
+        // 快速消息函数
+        function sendQuickMessage(message) {
+            chatInput.value = message;
+            sendMessage();
+        }
+        
+        // 添加消息到聊天界面
+        function addMessage(content, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = sender === 'user' ? '👤' : '🍀';
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            messageContent.textContent = content;
+            
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(messageContent);
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 显示输入中状态
+        function showTyping() {
+            typingIndicator.style.display = 'block';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // 隐藏输入中状态
+        function hideTyping() {
+            typingIndicator.style.display = 'none';
+        }
+        
+        // 事件监听
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        sendBtn.addEventListener('click', sendMessage);
+        
+        // 初始化心情显示
+        document.getElementById('moodIndicator').textContent = clover.getMoodDisplay();
+    </script>
+</body>
+</html>
